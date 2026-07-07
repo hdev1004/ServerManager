@@ -913,7 +913,7 @@ tbody tr:hover {
     flex-direction: column;
     animation: termWinIn 0.2s ease;
     z-index: 1000;
-    background: #1e1f33;
+    background: #1a1b2e;
 }
 
 @keyframes termWinIn {
@@ -972,7 +972,7 @@ tbody tr:hover {
 }
 
 .term-window-body {
-    background: #1a1b2e;
+    background: inherit;
     flex: 1;
     overflow: hidden;
     padding: 2px 4px;
@@ -1971,15 +1971,22 @@ tbody tr:hover {
 }
 
 .server-group-arrow {
-    font-size: 12px;
     color: var(--text-tertiary);
-    transition: transform 0.2s ease;
-    display: inline-block;
+    transition: transform 0.25s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 16px;
-    text-align: center;
+    height: 16px;
 }
 
-.server-group-arrow.collapsed {
+.server-group-arrow svg {
+    width: 14px;
+    height: 14px;
+    transition: transform 0.25s ease;
+}
+
+.server-group-arrow.collapsed svg {
     transform: rotate(-90deg);
 }
 
@@ -2021,12 +2028,22 @@ tbody tr:hover {
     border-top: none;
     border-radius: 0 0 var(--radius) var(--radius);
     background: var(--card-bg);
-    min-height: 8px;
+    min-height: 0;
     transition: max-height 0.2s ease;
+}
+
+.server-group-body:empty {
+    border: none;
 }
 
 .server-group-body.collapsed {
     display: none;
+}
+
+/* 접힌 상태: 헤더 하단 모서리 둥글게 */
+.server-group-header:has(+ .server-group-body.collapsed),
+.server-group-header:has(+ .server-group-body:empty) {
+    border-radius: var(--radius);
 }
 
 /* Server card */
@@ -2115,6 +2132,20 @@ tbody tr:hover {
 
 .server-card-drag-active {
     opacity: 0;
+}
+
+.server-group-ghost {
+    opacity: 0.5;
+    border: 2px dashed var(--blue) !important;
+    border-radius: var(--radius);
+}
+
+.server-group-chosen {
+    box-shadow: var(--shadow-md);
+}
+
+.group-drag-handle:active {
+    cursor: grabbing;
 }
 
 /* Color picker */

@@ -138,10 +138,19 @@ function renderSettings() {
     var u = currentUser || {};
 
     var termThemes = [
-        { value: 'default', label: '기본 (어두운)', bg: '#1a1b2e', fg: '#e0e0e0' },
+        { value: 'default', label: '기본', bg: '#1a1b2e', fg: '#e0e0e0' },
+        { value: 'white', label: '화이트', bg: '#ffffff', fg: '#1a1a1a', border: '1px solid #e5e8eb' },
         { value: 'green', label: '그린', bg: '#0a1a0a', fg: '#00ff00' },
         { value: 'amber', label: '앰버', bg: '#1a1200', fg: '#ffb000' },
         { value: 'blue', label: '블루', bg: '#0a0a1a', fg: '#6699ff' },
+    ];
+
+    var termFonts = [
+        { value: 'default', label: '기본', family: "'SF Mono','Consolas','Monaco',monospace" },
+        { value: 'consolas', label: 'Consolas', family: "'Consolas',monospace" },
+        { value: 'courier', label: 'Courier New', family: "'Courier New',monospace" },
+        { value: 'firacode', label: 'Fira Code', family: "'Fira Code','Consolas',monospace" },
+        { value: 'd2coding', label: 'D2Coding', family: "'D2Coding','Consolas',monospace" },
     ];
 
     content.innerHTML = ''
@@ -182,8 +191,32 @@ function renderSettings() {
         + '    <div style="display:flex;gap:8px;flex-wrap:wrap">'
         +      termThemes.map(function(t) {
                 return '<div class="theme-option' + (u.terminal_theme === t.value || (!u.terminal_theme && t.value === 'default') ? ' active' : '') + '" onclick="setTermTheme(\'' + t.value + '\')">'
-                    + '<div style="width:50px;height:28px;background:' + t.bg + ';border-radius:4px;display:flex;align-items:center;justify-content:center"><span style="color:' + t.fg + ';font-size:10px;font-family:monospace">$_</span></div>'
+                    + '<div style="width:50px;height:28px;background:' + t.bg + ';border-radius:4px;display:flex;align-items:center;justify-content:center;' + (t.border ? 'border:' + t.border : '') + '"><span style="color:' + t.fg + ';font-size:10px;font-family:monospace">$_</span></div>'
                     + '<span>' + t.label + '</span>'
+                    + '</div>';
+               }).join('')
+        + '    </div>'
+        + '  </div>'
+        + '  <div class="form-group">'
+        + '    <label class="form-label">터미널 폰트</label>'
+        + '    <div style="display:flex;gap:8px;flex-wrap:wrap">'
+        +      termFonts.map(function(f) {
+                return '<div class="theme-option' + (u.terminal_font === f.value || (!u.terminal_font && f.value === 'default') ? ' active' : '') + '" onclick="setTermFont(\'' + f.value + '\')">'
+                    + '<div style="width:60px;height:28px;background:var(--bg);border-radius:4px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border)"><span style="font-size:11px;font-family:' + f.family + '">Aa</span></div>'
+                    + '<span>' + f.label + '</span>'
+                    + '</div>';
+               }).join('')
+        + '    </div>'
+        + '  </div>'
+        + '  <div class="form-group">'
+        + '    <label class="form-label">터미널 테두리</label>'
+        + '    <div style="display:flex;gap:8px;flex-wrap:wrap">'
+        +      TERMINAL_BORDERS.map(function(b) {
+                var radius = b.value === 'rounded' ? '12px' : b.value === 'sharp' ? '0' : b.value === 'none' ? '0' : '8px';
+                var shadow = b.value === 'none' ? 'none' : '0 2px 6px rgba(0,0,0,0.15)';
+                return '<div class="theme-option' + (u.terminal_border === b.value || (!u.terminal_border && b.value === 'default') ? ' active' : '') + '" onclick="setTermBorder(\'' + b.value + '\')">'
+                    + '<div style="width:50px;height:28px;background:#1a1b2e;border-radius:' + radius + ';box-shadow:' + shadow + ';border:1px solid #333"></div>'
+                    + '<span>' + b.label + '</span>'
                     + '</div>';
                }).join('')
         + '    </div>'
@@ -222,5 +255,19 @@ async function setTermTheme(theme) {
     currentUser.terminal_theme = theme;
     localStorage.setItem('user', JSON.stringify(currentUser));
     await api('/api/auth/me/settings', { method: 'PUT', body: JSON.stringify({ terminal_theme: theme }) });
+    renderSettings();
+}
+
+async function setTermFont(font) {
+    currentUser.terminal_font = font;
+    localStorage.setItem('user', JSON.stringify(currentUser));
+    await api('/api/auth/me/settings', { method: 'PUT', body: JSON.stringify({ terminal_font: font }) });
+    renderSettings();
+}
+
+async function setTermBorder(border) {
+    currentUser.terminal_border = border;
+    localStorage.setItem('user', JSON.stringify(currentUser));
+    await api('/api/auth/me/settings', { method: 'PUT', body: JSON.stringify({ terminal_border: border }) });
     renderSettings();
 }

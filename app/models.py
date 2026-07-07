@@ -13,7 +13,9 @@ class User(Base):
     is_active = Column(Boolean, default=True)
     # 사용자 설정
     theme = Column(String, default="light")  # light, dark
-    terminal_theme = Column(String, default="default")  # default, green, amber, blue
+    terminal_theme = Column(String, default="default")  # default, white, green, amber, blue
+    terminal_font = Column(String, default="default")  # default, consolas, courier, firacode, d2coding
+    terminal_border = Column(String, default="default")  # default, rounded, sharp, none
     created_at = Column(DateTime, server_default=func.now())
 
 

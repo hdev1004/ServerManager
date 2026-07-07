@@ -57,46 +57,7 @@ async def create_group(data: ServerGroupCreate, db: AsyncSession = Depends(get_d
     return group
 
 
-@router.put("/groups/{group_id}", response_model=ServerGroupResponse)
-async def update_group(group_id: int, data: ServerGroupCreate, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(ServerGroup).where(ServerGroup.id == group_id))
-    group = result.scalar_one_or_none()
-    if not group:
-        raise HTTPException(status_code=404, detail="Group not found")
-    group.name = data.name
-    group.color = data.color
-    await db.commit()
-    await db.refresh(group)
-    return group
-
-
-@router.delete("/groups/{group_id}")
-async def delete_group(group_id: int, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(ServerGroup).where(ServerGroup.id == group_id))
-    group = result.scalar_one_or_none()
-    if not group:
-        raise HTTPException(status_code=404, detail="Group not found")
-    # 그룹 내 서버들 그룹 해제
-    srv_result = await db.execute(select(Server).where(Server.group_id == group_id))
-    for srv in srv_result.scalars().all():
-        srv.group_id = None
-    await db.delete(group)
-    await db.commit()
-    return {"message": "Deleted"}
-
-
-@router.post("/groups/{group_id}/toggle")
-async def toggle_group(group_id: int, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(ServerGroup).where(ServerGroup.id == group_id))
-    group = result.scalar_one_or_none()
-    if not group:
-        raise HTTPException(status_code=404, detail="Group not found")
-    group.collapsed = not group.collapsed
-    await db.commit()
-    return {"collapsed": group.collapsed}
-
-
-# ── Sort ──
+# ── Sort (must be before /{group_id}) ──
 
 @router.put("/sort")
 async def update_sort(req: SortUpdateRequest, db: AsyncSession = Depends(get_db)):
@@ -119,6 +80,44 @@ async def update_group_sort(req: SortUpdateRequest, db: AsyncSession = Depends(g
             group.sort_order = item.get("sort_order", 0)
     await db.commit()
     return {"message": "Updated"}
+
+
+@router.put("/groups/{group_id}", response_model=ServerGroupResponse)
+async def update_group(group_id: int, data: ServerGroupCreate, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(ServerGroup).where(ServerGroup.id == group_id))
+    group = result.scalar_one_or_none()
+    if not group:
+        raise HTTPException(status_code=404, detail="Group not found")
+    group.name = data.name
+    group.color = data.color
+    await db.commit()
+    await db.refresh(group)
+    return group
+
+
+@router.delete("/groups/{group_id}")
+async def delete_group(group_id: int, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(ServerGroup).where(ServerGroup.id == group_id))
+    group = result.scalar_one_or_none()
+    if not group:
+        raise HTTPException(status_code=404, detail="Group not found")
+    srv_result = await db.execute(select(Server).where(Server.group_id == group_id))
+    for srv in srv_result.scalars().all():
+        srv.group_id = None
+    await db.delete(group)
+    await db.commit()
+    return {"message": "Deleted"}
+
+
+@router.post("/groups/{group_id}/toggle")
+async def toggle_group(group_id: int, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(ServerGroup).where(ServerGroup.id == group_id))
+    group = result.scalar_one_or_none()
+    if not group:
+        raise HTTPException(status_code=404, detail="Group not found")
+    group.collapsed = not group.collapsed
+    await db.commit()
+    return {"collapsed": group.collapsed}
 
 
 # ── Servers ──

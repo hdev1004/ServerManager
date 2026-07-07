@@ -55,7 +55,7 @@ function renderServerList() {
         }
     });
 
-    var html = '';
+    var html = '<div id="group-sortable">';
 
     // 그룹들
     groupCache.forEach(function(g) {
@@ -63,7 +63,10 @@ function renderServerList() {
         html += '<div class="server-group" data-group-id="' + g.id + '">'
             + '<div class="server-group-header" onclick="toggleGroup(' + g.id + ')">'
             + '  <div class="server-group-left">'
-            + '    <span class="server-group-arrow ' + (g.collapsed ? 'collapsed' : '') + '" id="group-arrow-' + g.id + '">&#9662;</span>'
+            + '    <span class="group-drag-handle" onclick="event.stopPropagation()" style="cursor:grab;padding:2px 4px;margin-right:2px;display:flex;align-items:center">'
+            + '      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" opacity="0.25"><circle cx="9" cy="5" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="19" r="1"/></svg>'
+            + '    </span>'
+            + '    <span class="server-group-arrow ' + (g.collapsed ? 'collapsed' : '') + '" id="group-arrow-' + g.id + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6,9 12,15 18,9"/></svg></span>'
             + '    <span class="server-group-dot" style="background:' + g.color + '"></span>'
             + '    <span class="server-group-name">' + g.name + '</span>'
             + '    <span class="server-group-count">' + servers.length + '</span>'
@@ -82,7 +85,9 @@ function renderServerList() {
         html += '</div></div>';
     });
 
-    // 미분류 서버
+    html += '</div>'; // close group-sortable
+
+    // 미분류 서버 (드래그 대상 아님)
     html += '<div class="server-group">'
         + '<div class="server-group-header ungrouped">'
         + '  <div class="server-group-left">'
@@ -144,7 +149,19 @@ function renderServerCard(s) {
 }
 
 function initSortable() {
-    // 각 그룹 body를 소팅 가능하게
+    // 그룹 순서 소팅
+    var groupContainer = document.getElementById('group-sortable');
+    if (groupContainer) {
+        new Sortable(groupContainer, {
+            animation: 200,
+            handle: '.group-drag-handle',
+            ghostClass: 'server-group-ghost',
+            chosenClass: 'server-group-chosen',
+            onEnd: saveGroupSortOrder,
+        });
+    }
+
+    // 각 그룹 body 내 서버 소팅
     document.querySelectorAll('.server-group-body').forEach(function(el) {
         new Sortable(el, {
             group: 'servers',
@@ -156,6 +173,17 @@ function initSortable() {
             onEnd: saveSortOrder,
         });
     });
+}
+
+function saveGroupSortOrder() {
+    var items = [];
+    document.querySelectorAll('#group-sortable > .server-group').forEach(function(group, idx) {
+        var groupId = group.dataset.groupId;
+        if (groupId) {
+            items.push({ id: parseInt(groupId), sort_order: idx });
+        }
+    });
+    api('/api/servers/groups/sort', { method: 'PUT', body: JSON.stringify({ items: items }) });
 }
 
 function saveSortOrder() {

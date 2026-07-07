@@ -5,15 +5,36 @@ let termTomSelect = null;
 let termDrag = null;
 
 var TERMINAL_THEMES = {
-    default: { background: '#1a1b2e', foreground: '#e0e0e0', cursor: '#3182f6', selectionBackground: 'rgba(49,130,246,0.3)' },
-    green:   { background: '#0a1a0a', foreground: '#00ff00', cursor: '#00ff00', selectionBackground: 'rgba(0,255,0,0.2)' },
-    amber:   { background: '#1a1200', foreground: '#ffb000', cursor: '#ffb000', selectionBackground: 'rgba(255,176,0,0.2)' },
-    blue:    { background: '#0a0a1a', foreground: '#6699ff', cursor: '#6699ff', selectionBackground: 'rgba(102,153,255,0.2)' },
+    default: { background: '#1a1b2e', foreground: '#e0e0e0', cursor: '#3182f6', selectionBackground: 'rgba(49,130,246,0.3)', _header: '#252640', _border: 'rgba(255,255,255,0.06)' },
+    white:   { background: '#ffffff', foreground: '#1a1a1a', cursor: '#3182f6', selectionBackground: 'rgba(49,130,246,0.15)', _header: '#f5f6f8', _border: '#e5e8eb' },
+    green:   { background: '#0a1a0a', foreground: '#00ff00', cursor: '#00ff00', selectionBackground: 'rgba(0,255,0,0.2)', _header: '#0d200d', _border: 'rgba(0,255,0,0.15)' },
+    amber:   { background: '#1a1200', foreground: '#ffb000', cursor: '#ffb000', selectionBackground: 'rgba(255,176,0,0.2)', _header: '#201800', _border: 'rgba(255,176,0,0.15)' },
+    blue:    { background: '#0a0a1a', foreground: '#6699ff', cursor: '#6699ff', selectionBackground: 'rgba(102,153,255,0.2)', _header: '#0d0d22', _border: 'rgba(102,153,255,0.15)' },
 };
+
+var TERMINAL_BORDERS = [
+    { value: 'default', label: '기본' },
+    { value: 'rounded', label: '둥근' },
+    { value: 'sharp', label: '각진' },
+    { value: 'none', label: '없음' },
+];
 
 function getTerminalTheme() {
     var themeName = (currentUser && currentUser.terminal_theme) || 'default';
     return TERMINAL_THEMES[themeName] || TERMINAL_THEMES.default;
+}
+
+var TERMINAL_FONTS = {
+    default: "'SF Mono','Consolas','Monaco',monospace",
+    consolas: "'Consolas',monospace",
+    courier: "'Courier New',monospace",
+    firacode: "'Fira Code','Consolas',monospace",
+    d2coding: "'D2Coding','Consolas',monospace",
+};
+
+function getTerminalFont() {
+    var fontName = (currentUser && currentUser.terminal_font) || 'default';
+    return TERMINAL_FONTS[fontName] || TERMINAL_FONTS.default;
 }
 
 function sendTermSize(t) {
@@ -146,16 +167,31 @@ function openTerminalModal(serverId, serverName, serverHost) {
     win.id = 'term-win-' + tid;
     win.style.top = (80 + (Object.keys(terminals).length % 5) * 30) + 'px';
     win.style.left = (200 + (Object.keys(terminals).length % 5) * 30) + 'px';
+
+    // 테마 스타일 적용
+    var theme = getTerminalTheme();
+    var borderStyle = (currentUser && currentUser.terminal_border) || 'default';
+    var headerBg = theme._header || '#252640';
+    var borderColor = theme._border || 'rgba(255,255,255,0.06)';
+    win.style.background = theme.background;
+
+    if (borderStyle === 'rounded') win.style.borderRadius = '16px';
+    else if (borderStyle === 'sharp') win.style.borderRadius = '0';
+    else if (borderStyle === 'none') { win.style.borderRadius = '0'; win.style.boxShadow = 'none'; }
+
+    var nameColor = theme.foreground || '#e0e0e0';
+    var hostColor = theme._border ? theme.foreground : '#6b7084';
+
     win.innerHTML = ''
-        + '<div class="term-window-header" onmousedown="startDragTerminal(event,' + tid + ')">'
+        + '<div class="term-window-header" style="background:' + headerBg + ';border-bottom:1px solid ' + borderColor + '" onmousedown="startDragTerminal(event,' + tid + ')">'
         + '  <div class="term-window-left">'
         + '    <div class="terminal-dots">'
         + '      <div class="terminal-dot" style="background:#f04452;cursor:pointer" onclick="closeTerminal(' + tid + ')"></div>'
         + '      <div class="terminal-dot" style="background:#f59e0b;cursor:pointer" onclick="minimizeTerminal(' + tid + ')"></div>'
         + '      <div class="terminal-dot" style="background:#00c471"></div>'
         + '    </div>'
-        + '    <span class="term-window-name">' + serverName + '</span>'
-        + '    <span class="term-window-host">' + serverHost + '</span>'
+        + '    <span class="term-window-name" style="color:' + nameColor + '">' + serverName + '</span>'
+        + '    <span class="term-window-host" style="color:' + hostColor + ';opacity:0.5">' + serverHost + '</span>'
         + '  </div>'
         + '  <div class="term-window-right">'
         + '    <span class="term-window-status" id="term-status-' + tid + '">연결 중...</span>'
@@ -199,10 +235,11 @@ function initTerminalConnection(tid, serverId) {
     if (!el) return;
 
     var termTheme = getTerminalTheme();
+    var termFont = getTerminalFont();
     t.instance = new Terminal({
         cursorBlink: true,
         fontSize: 13,
-        fontFamily: "'SF Mono', 'Consolas', 'Monaco', monospace",
+        fontFamily: termFont,
         theme: termTheme,
         scrollback: 5000,
     });

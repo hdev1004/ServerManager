@@ -37,6 +37,8 @@ async def login(data: dict, db: AsyncSession = Depends(get_db)):
             "role": user.role,
             "theme": user.theme,
             "terminal_theme": user.terminal_theme,
+            "terminal_font": user.terminal_font or "default",
+            "terminal_border": user.terminal_border or "default",
         }
     })
     response.set_cookie("token", token, httponly=False, samesite="lax", max_age=86400)
@@ -60,6 +62,8 @@ async def get_me(user: User = Depends(get_current_user)):
         "role": user.role,
         "theme": user.theme,
         "terminal_theme": user.terminal_theme,
+        "terminal_font": user.terminal_font or "default",
+        "terminal_border": user.terminal_border or "default",
     }
 
 
@@ -69,6 +73,10 @@ async def update_my_settings(data: dict, user: User = Depends(get_current_user),
         user.theme = data["theme"]
     if "terminal_theme" in data:
         user.terminal_theme = data["terminal_theme"]
+    if "terminal_font" in data:
+        user.terminal_font = data["terminal_font"]
+    if "terminal_border" in data:
+        user.terminal_border = data["terminal_border"]
     if "display_name" in data and data["display_name"]:
         user.display_name = data["display_name"]
     if "password" in data and data["password"]:

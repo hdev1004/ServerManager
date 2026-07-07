@@ -288,7 +288,7 @@ async function loadAllVMs() {
             html += '<div class="server-group" style="margin-bottom:12px">'
                 + '<div class="server-group-header" onclick="toggleVmGroup(\'' + hostName.replace(/'/g, "\\'") + '\')">'
                 + '  <div class="server-group-left">'
-                + '    <span class="server-group-arrow' + (isCollapsed ? ' collapsed' : '') + '" id="vm-arrow-' + hostName.replace(/\s/g, '_') + '">&#9662;</span>'
+                + '    <span class="server-group-arrow' + (isCollapsed ? ' collapsed' : '') + '" id="vm-arrow-' + hostName.replace(/\s/g, '_') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6,9 12,15 18,9"/></svg></span>'
                 + '    <span class="server-group-dot" style="background:' + color + '"></span>'
                 + '    <span class="server-group-name">' + hostName + '</span>'
                 + '    <span class="server-group-count">' + onCount + ' / ' + vms.length + '</span>'
