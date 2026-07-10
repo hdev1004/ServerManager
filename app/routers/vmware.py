@@ -158,3 +158,13 @@ async def vm_power(host_id: int, vm_name: str, action: str, db: AsyncSession = D
     if not host:
         raise HTTPException(status_code=404, detail="ESXi host not found")
     return await vmware_service.vm_power_action(host.host, host.port, host.username, host.password, vm_name, action)
+
+
+@router.post("/hosts/{host_id}/vms/{vm_name}/console")
+async def vm_console_ticket(host_id: int, vm_name: str, db: AsyncSession = Depends(get_db)):
+    """VM 콘솔 접속용 WebMKS 티켓 발급"""
+    result = await db.execute(select(ESXiHost).where(ESXiHost.id == host_id))
+    host = result.scalar_one_or_none()
+    if not host:
+        raise HTTPException(status_code=404, detail="ESXi host not found")
+    return await vmware_service.get_console_ticket(host.host, host.port, host.username, host.password, vm_name)

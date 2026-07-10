@@ -2389,3 +2389,278 @@ tbody tr:hover {
     padding-top: 10px;
     border-top: 1px solid var(--border);
 }
+
+/* IP scan grid */
+.ip-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+    gap: 3px;
+}
+
+.ip-cell {
+    aspect-ratio: 1;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: default;
+    transition: transform 0.1s;
+    position: relative;
+}
+
+.ip-cell:hover {
+    transform: scale(1.3);
+    z-index: 1;
+}
+
+.ip-cell.dead {
+    background: var(--bg);
+    color: var(--text-tertiary);
+    opacity: 0.5;
+}
+
+.ip-cell.alive {
+    background: var(--green-light);
+    color: var(--green);
+}
+
+.ip-cell.registered {
+    background: var(--blue-light);
+    color: var(--blue);
+}
+
+.ip-cell-num {
+    line-height: 1;
+}
+
+/* IP toolbar */
+.ip-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+}
+
+.ip-tabs {
+    display: flex;
+    background: var(--bg);
+    border-radius: 6px;
+    padding: 2px;
+}
+
+.ip-tab {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 12px;
+    border: none;
+    background: none;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.12s;
+}
+
+.ip-tab.active {
+    background: var(--card-bg);
+    color: var(--text-primary);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+}
+
+.ip-tab:hover:not(.active) {
+    color: var(--text-secondary);
+}
+
+.ip-filters {
+    display: flex;
+    gap: 2px;
+}
+
+.ip-filter-btn {
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    background: none;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.12s;
+}
+
+.ip-filter-btn.active {
+    background: var(--blue-light);
+    border-color: var(--blue);
+    color: var(--blue);
+}
+
+.ip-filter-btn:hover:not(.active) {
+    border-color: var(--text-tertiary);
+    color: var(--text-secondary);
+}
+
+.ip-search {
+    margin-left: auto;
+}
+
+/* Pagination */
+.ip-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0 0;
+    margin-top: 8px;
+    border-top: 1px solid var(--border);
+}
+
+.ip-page-btns {
+    display: flex;
+    gap: 2px;
+}
+
+.ip-page-btn {
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    color: var(--text-secondary);
+    transition: all 0.12s;
+}
+
+.ip-page-btn:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+}
+
+.ip-page-btn.active {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: white;
+}
+
+.ip-pagesize-select {
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: inherit;
+    background: var(--card-bg);
+    color: var(--text-secondary);
+    cursor: pointer;
+    outline: none;
+}
+
+.ip-cell.has-note::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--orange);
+}
+
+.ip-cell-note {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--text-primary);
+    color: white;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 8px;
+    border-radius: 5px;
+    white-space: nowrap;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    z-index: 10;
+}
+
+.ip-cell-note::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 4px solid transparent;
+    border-top-color: var(--text-primary);
+}
+
+.ip-cell:hover .ip-cell-note {
+    display: block;
+}
+
+/* IP popover */
+.ip-popover {
+    position: fixed;
+    width: 280px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+    z-index: 2000;
+    animation: ipPopIn 0.15s ease;
+    overflow: hidden;
+}
+
+@keyframes ipPopIn {
+    from { opacity: 0; transform: translateY(4px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.ip-popover-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+}
+
+.ip-popover-close {
+    background: none;
+    border: none;
+    font-size: 18px;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+}
+
+.ip-popover-close:hover {
+    color: var(--red);
+    background: var(--red-light);
+}
+
+.ip-popover-body {
+    padding: 12px 14px;
+}
+
+.ip-popover-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.ip-popover-dot.alive { background: var(--green); }
+.ip-popover-dot.registered { background: var(--blue); }
+.ip-popover-dot.dead { background: var(--text-tertiary); }

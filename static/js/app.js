@@ -80,6 +80,7 @@ function renderPage(page) {
         case 'esxi': renderESXi(); break;
         case 'vms': renderVMs(); break;
         case 'agent': renderAgent(); break;
+        case 'network': renderNetwork(); break;
         case 'users': renderUsers(); break;
         case 'settings': renderSettings(); break;
     }

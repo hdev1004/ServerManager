@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VM Console</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #000;
+            color: #fff;
+            font-family: 'Pretendard', -apple-system, sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .console-header {
+            background: #1a1b2e;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+        .console-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #e0e0e0;
+        }
+        .console-status {
+            font-size: 12px;
+            color: #6b7084;
+        }
+        .console-body {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .console-message {
+            text-align: center;
+            color: #6b7084;
+        }
+        .console-message h2 {
+            font-size: 18px;
+            margin-bottom: 8px;
+            color: #e0e0e0;
+        }
+        .console-message p {
+            font-size: 14px;
+        }
+        .console-message a {
+            color: #3182f6;
+            text-decoration: none;
+        }
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 3px solid #333;
+            border-top-color: #3182f6;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin: 0 auto 16px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="console-header">
+        <span class="console-title" id="console-title">VM Console</span>
+        <span class="console-status" id="console-status">연결 중...</span>
+    </div>
+    <div class="console-body" id="console-body">
+        <div class="console-message">
+            <div class="spinner"></div>
+            <h2>콘솔 연결 중</h2>
+            <p>VM 콘솔에 연결하고 있습니다...</p>
+        </div>
+    </div>
+    <script>
+        var params = new URLSearchParams(window.location.search);
+        var targetUrl = params.get('url');
+        var vmName = params.get('name') || 'VM Console';
+
+        document.getElementById('console-title').textContent = vmName + ' - Console';
+        document.title = vmName + ' - Console';
+
+        if (!targetUrl) {
+            document.getElementById('console-body').innerHTML = '<div class="console-message"><h2>오류</h2><p>콘솔 URL이 없습니다</p></div>';
+        } else {
+            connectConsole(targetUrl);
+        }
+
+        function connectConsole(url) {
+            var status = document.getElementById('console-status');
+            var body = document.getElementById('console-body');
+
+            // WebSocket 프록시를 통해 연결
+            var proto = location.protocol === 'https:' ? 'wss' : 'ws';
+            var ws = new WebSocket(proto + '://' + location.host + '/ws/console-proxy');
+
+            ws.binaryType = 'arraybuffer';
+
+            ws.onopen = function() {
+                status.textContent = '프록시 연결됨, ESXi 연결 중...';
+                ws.send(JSON.stringify({ url: url }));
+            };
+
+            ws.onmessage = function(event) {
+                if (typeof event.data === 'string') {
+                    try {
+                        var msg = JSON.parse(event.data);
+                        if (msg.status === 'connected') {
+                            status.textContent = '연결됨';
+                            body.innerHTML = '<div class="console-message">'
+                                + '<h2>콘솔 연결 완료</h2>'
+                                + '<p style="margin-bottom:16px">WebMKS 프록시 연결이 성공했습니다.</p>'
+                                + '<p style="font-size:13px;color:#6b7084">WebMKS 프로토콜 렌더링을 위해서는<br>VMware WMKS SDK가 필요합니다.</p>'
+                                + '<p style="margin-top:16px"><a href="https://' + new URL(url).hostname + '/ui" target="_blank">ESXi 웹 콘솔에서 열기 →</a></p>'
+                                + '</div>';
+                        } else if (msg.error) {
+                            status.textContent = '연결 실패';
+                            body.innerHTML = '<div class="console-message"><h2>연결 실패</h2><p>' + msg.error + '</p></div>';
+                        }
+                    } catch(e) {}
+                }
+                // binary data = VM 화면 데이터 (WebMKS 프로토콜)
+            };
+
+            ws.onclose = function() {
+                status.textContent = '연결 종료';
+            };
+
+            ws.onerror = function() {
+                status.textContent = '연결 오류';
+                body.innerHTML = '<div class="console-message"><h2>연결 오류</h2><p>프록시 연결에 실패했습니다</p></div>';
+            };
+        }
+    </script>
+</body>
+</html>

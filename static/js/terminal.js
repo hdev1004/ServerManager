@@ -559,6 +559,183 @@ function selectTerminalServer(id) {
     }
 }
 
+// 빠른 연결 (서버 등록 없이 직접 SSH)
+function showQuickConnect(prefillIp, prefillName) {
+    var body = ''
+        + '<div class="form-row">'
+        + '  <div class="form-group">'
+        + '    <label class="form-label">호스트 (IP)</label>'
+        + '    <input class="form-input" id="qc-host" placeholder="172.16.250.100" value="' + (prefillIp || '') + '">'
+        + '  </div>'
+        + '  <div class="form-group">'
+        + '    <label class="form-label">포트</label>'
+        + '    <input class="form-input" id="qc-port" type="number" value="22">'
+        + '  </div>'
+        + '</div>'
+        + '<div class="form-row">'
+        + '  <div class="form-group">'
+        + '    <label class="form-label">사용자명</label>'
+        + '    <input class="form-input" id="qc-user" placeholder="root">'
+        + '  </div>'
+        + '  <div class="form-group">'
+        + '    <label class="form-label">비밀번호</label>'
+        + '    <input class="form-input" id="qc-pass" type="password" placeholder="••••••••" onkeydown="if(event.key===\'Enter\')doQuickConnect(\'' + (prefillName || '').replace(/'/g, "\\'") + '\')">'
+        + '  </div>'
+        + '</div>';
+
+    var footer = '<button class="btn btn-secondary" onclick="closeModal()">취소</button>'
+        + '<button class="btn btn-primary" onclick="doQuickConnect(\'' + (prefillName || '').replace(/'/g, "\\'") + '\')">접속</button>';
+
+    showModal('빠른 연결', body, footer);
+}
+
+function doQuickConnect(name) {
+    var host = document.getElementById('qc-host').value.trim();
+    var port = parseInt(document.getElementById('qc-port').value) || 22;
+    var username = document.getElementById('qc-user').value.trim();
+    var password = document.getElementById('qc-pass').value;
+
+    if (!host || !username) { toast('호스트와 사용자명은 필수입니다', 'error'); return; }
+
+    closeModal();
+    var displayName = name || host;
+    openDirectTerminal(host, port, username, password, displayName);
+}
+
+function openDirectTerminal(host, port, username, password, displayName) {
+    ensureTaskbar();
+    termIdCounter++;
+    var tid = termIdCounter;
+
+    var win = document.createElement('div');
+    win.className = 'term-window';
+    win.id = 'term-win-' + tid;
+    win.style.top = (80 + (Object.keys(terminals).length % 5) * 30) + 'px';
+    win.style.left = (200 + (Object.keys(terminals).length % 5) * 30) + 'px';
+
+    var theme = getTerminalTheme();
+    var borderStyle = (currentUser && currentUser.terminal_border) || 'default';
+    var headerBg = theme._header || '#252640';
+    var borderColor = theme._border || 'rgba(255,255,255,0.06)';
+    win.style.background = theme.background;
+    if (borderStyle === 'rounded') win.style.borderRadius = '16px';
+    else if (borderStyle === 'sharp') win.style.borderRadius = '0';
+    else if (borderStyle === 'none') { win.style.borderRadius = '0'; win.style.boxShadow = 'none'; }
+
+    var nameColor = theme.foreground || '#e0e0e0';
+
+    win.innerHTML = ''
+        + '<div class="term-window-header" style="background:' + headerBg + ';border-bottom:1px solid ' + borderColor + '" onmousedown="startDragTerminal(event,' + tid + ')">'
+        + '  <div class="term-window-left">'
+        + '    <div class="terminal-dots">'
+        + '      <div class="terminal-dot" style="background:#f04452;cursor:pointer" onclick="closeTerminal(' + tid + ')"></div>'
+        + '      <div class="terminal-dot" style="background:#f59e0b;cursor:pointer" onclick="minimizeTerminal(' + tid + ')"></div>'
+        + '      <div class="terminal-dot" style="background:#00c471"></div>'
+        + '    </div>'
+        + '    <span class="term-window-name" style="color:' + nameColor + '">' + displayName + '</span>'
+        + '    <span class="term-window-host" style="color:' + nameColor + ';opacity:0.5">' + host + '</span>'
+        + '  </div>'
+        + '  <div class="term-window-right">'
+        + '    <span class="term-window-status" id="term-status-' + tid + '">연결 중...</span>'
+        + '  </div>'
+        + '</div>'
+        + '<div class="term-window-body" id="term-body-' + tid + '"></div>'
+        + '<div class="term-window-resize" onmousedown="startResizeTerminal(event,' + tid + ')"></div>';
+
+    document.body.appendChild(win);
+
+    terminals[tid] = {
+        name: displayName,
+        host: host,
+        serverId: null,
+        instance: null,
+        socket: null,
+        fitAddon: null,
+        minimized: false,
+        el: win,
+    };
+
+    bringToFront(tid);
+    win.addEventListener('mousedown', function() { bringToFront(tid); });
+
+    // 직접 연결 초기화
+    setTimeout(function() {
+        initDirectTerminalConnection(tid, host, port, username, password);
+    }, 50);
+
+    updateTaskbar();
+    renderActiveTerminals();
+}
+
+function initDirectTerminalConnection(tid, host, port, username, password) {
+    var t = terminals[tid];
+    if (!t) return;
+
+    var el = document.getElementById('term-body-' + tid);
+    var status = document.getElementById('term-status-' + tid);
+    if (!el) return;
+
+    var termTheme = getTerminalTheme();
+    var termFont = getTerminalFont();
+    t.instance = new Terminal({
+        cursorBlink: true,
+        fontSize: 13,
+        fontFamily: termFont,
+        theme: termTheme,
+        scrollback: 5000,
+    });
+
+    t.fitAddon = new FitAddon.FitAddon();
+    t.instance.loadAddon(t.fitAddon);
+    t.instance.open(el);
+    t.fitAddon.fit();
+
+    var proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    t.socket = new WebSocket(proto + '://' + location.host + '/ws/terminal-direct');
+
+    t.socket.onopen = function() {
+        // 접속 정보 전송
+        t.socket.send(JSON.stringify({
+            host: host,
+            port: port,
+            username: username,
+            password: password,
+        }));
+        if (status) status.textContent = '연결 중...';
+        setTimeout(function() {
+            if (t.fitAddon) t.fitAddon.fit();
+            sendTermSize(t);
+        }, 500);
+    };
+
+    t.socket.onmessage = function(event) {
+        try {
+            var data = JSON.parse(event.data);
+            if (data.error) {
+                t.instance.write('\r\n\x1b[31mError: ' + data.error + '\x1b[0m\r\n');
+                if (status) status.textContent = '연결 실패';
+                return;
+            }
+        } catch(e) {}
+        if (status && status.textContent !== '연결됨') status.textContent = '연결됨';
+        t.instance.write(event.data);
+    };
+
+    t.socket.onclose = function() {
+        if (status) status.textContent = '연결 종료';
+        if (t.instance) t.instance.write('\r\n\x1b[33m연결이 종료되었습니다.\x1b[0m\r\n');
+    };
+
+    t.socket.onerror = function() {
+        if (status) status.textContent = '연결 오류';
+    };
+
+    t.instance.onResize(function() { sendTermSize(t); });
+    t.instance.onData(function(data) {
+        if (t.socket && t.socket.readyState === WebSocket.OPEN) t.socket.send(data);
+    });
+}
+
 // 이전 코드 호환
 function disconnectTerminal() {}
 function connectTerminal() {}

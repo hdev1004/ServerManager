@@ -309,6 +309,9 @@ async function loadAllVMs() {
                     actionBtns += '<button class="btn-icon btn-icon-blue" onclick="openTerminalModal(' + linked.id + ',\'' + linked.name + '\',\'' + linked.host + '\')" title="터미널"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4,17 10,11 4,5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></button>'
                         + '<button class="btn-icon btn-icon-blue" onclick="openMonitoringModal(' + linked.id + ',\'' + linked.name + '\',\'' + linked.host + '\')" title="모니터링"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg></button>'
                         + '<span class="action-divider"></span>';
+                } else if (isOn) {
+                    actionBtns += '<button class="btn-icon btn-icon-blue" onclick="showQuickConnect(\'' + (v.ip_address || '') + '\',\'' + v.name.replace(/'/g, "\\'") + '\')" title="SSH 접속"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4,17 10,11 4,5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></button>'
+                        + '<span class="action-divider"></span>';
                 }
                 if (isOn) {
                     actionBtns += '<button class="btn-icon btn-icon-red" onclick="vmPower(' + hostId + ',\'' + v.name + '\',\'shutdown\')" title="종료"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg></button>'

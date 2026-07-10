@@ -156,3 +156,41 @@ async def vm_power_action(host: str, port: int, username: str, password: str, vm
 async def get_esxi_info(host: str, port: int, username: str, password: str) -> dict:
     loop = asyncio.get_event_loop()
     return await loop.run_in_executor(executor, _get_esxi_info, host, port, username, password)
+
+
+def _get_console_ticket(host: str, port: int, username: str, password: str, vm_name: str) -> dict:
+    """VM 콘솔 접속용 WebMKS 티켓 발급"""
+    try:
+        si = _connect(host, port, username, password)
+        vms = _get_all_vms(si)
+        target = None
+        for vm in vms:
+            if vm.summary.config.name == vm_name:
+                target = vm
+                break
+        if not target:
+            Disconnect(si)
+            return {"success": False, "error": f"VM '{vm_name}' not found"}
+
+        if target.summary.runtime.powerState != vim.VirtualMachinePowerState.poweredOn:
+            Disconnect(si)
+            return {"success": False, "error": "VM이 꺼져 있습니다"}
+
+        ticket = target.AcquireTicket("webmks")
+        result = {
+            "success": True,
+            "host": ticket.host or host,
+            "port": ticket.port or 443,
+            "ticket": ticket.ticket,
+            "ssl_thumbprint": ticket.sslThumbprint or "",
+            "url": f"wss://{ticket.host or host}:{ticket.port or 443}/ticket/{ticket.ticket}",
+        }
+        Disconnect(si)
+        return result
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+async def get_console_ticket(host: str, port: int, username: str, password: str, vm_name: str) -> dict:
+    loop = asyncio.get_event_loop()
+    return await loop.run_in_executor(executor, _get_console_ticket, host, port, username, password, vm_name)

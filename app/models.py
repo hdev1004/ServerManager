@@ -82,6 +82,26 @@ class CommandWhitelist(Base):
     created_at = Column(DateTime, server_default=func.now())
 
 
+class IpNote(Base):
+    __tablename__ = "ip_notes"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    ip = Column(String, unique=True, nullable=False)
+    description = Column(String, nullable=True)
+    created_at = Column(DateTime, server_default=func.now())
+
+
+class NetworkSubnet(Base):
+    __tablename__ = "network_subnets"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String, nullable=False)
+    cidr = Column(String, nullable=False)  # e.g. 172.16.250.0/24
+    color = Column(String, default="#3182f6")
+    scan_interval = Column(Integer, default=300)  # 초 (기본 5분)
+    created_at = Column(DateTime, server_default=func.now())
+
+
 class ESXiHost(Base):
     __tablename__ = "esxi_hosts"
 
