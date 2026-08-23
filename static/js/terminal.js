@@ -158,6 +158,10 @@ function updateTaskbar() {
 
 // 서버 목록에서 호출
 function openTerminalModal(serverId, serverName, serverHost) {
+    if (!canAccessServer(serverId)) {
+        toast('이 서버에 접근할 권한이 없습니다', 'error');
+        return;
+    }
     ensureTaskbar();
     termIdCounter++;
     var tid = termIdCounter;
@@ -426,7 +430,7 @@ function startResizeTerminal(e, tid) {
 }
 
 // 터미널 탭 페이지
-function renderTerminal() {
+async function renderTerminal() {
     var content = document.getElementById('content');
     content.innerHTML = ''
         + '<div class="page-header">'
@@ -436,6 +440,7 @@ function renderTerminal() {
         + '<div class="card" id="term-server-list"><div class="loading"><div class="spinner"></div>불러오는 중...</div></div>'
         + '<div class="card" id="term-active-list"></div>';
 
+    if (myServerIds === null) await loadMyServers();
     loadTerminalServers();
     renderActiveTerminals();
 }
@@ -453,6 +458,17 @@ async function loadTerminalServers() {
 
         if (servers.length === 0) {
             el.innerHTML = '<div class="empty-state"><p>등록된 서버가 없습니다</p></div>';
+            return;
+        }
+
+        // 접근 권한 필터
+        servers = servers.filter(function(s) { return canAccessServer(s.id); });
+        if (servers.length === 0) {
+            el.innerHTML = '<div class="empty-state" style="padding:40px 20px;text-align:center">'
+                + '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="1.5" style="margin-bottom:12px"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
+                + '<p style="font-weight:600;margin-bottom:4px">접근 가능한 서버가 없습니다</p>'
+                + '<p style="font-size:13px;color:var(--text-tertiary)">관리자에게 서버 접근 권한을 요청하세요</p>'
+                + '</div>';
             return;
         }
 

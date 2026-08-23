@@ -6,14 +6,58 @@ import websockets
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy import select
 from app.database import async_session
-from app.models import Server
+from app.models import Server, User, UserServerAccess
+from app.services.auth_service import decode_token
 
 router = APIRouter()
+
+
+async def _authenticate_ws(websocket: WebSocket):
+    """WebSocket 쿠키/쿼리에서 토큰을 읽어 User 반환. 실패 시 None."""
+    token = websocket.cookies.get("token")
+    if not token:
+        token = websocket.query_params.get("token")
+    if not token:
+        return None
+    payload = decode_token(token)
+    if not payload:
+        return None
+    user_id = int(payload.get("sub", 0))
+    async with async_session() as db:
+        result = await db.execute(select(User).where(User.id == user_id))
+        user = result.scalar_one_or_none()
+        if not user or not user.is_active:
+            return None
+        return user
+
+
+async def _user_can_access_server(user: User, server_id: int) -> bool:
+    if user.role == "admin":
+        return True
+    async with async_session() as db:
+        result = await db.execute(
+            select(UserServerAccess).where(
+                UserServerAccess.user_id == user.id,
+                UserServerAccess.server_id == server_id,
+            )
+        )
+        return result.scalar_one_or_none() is not None
 
 
 @router.websocket("/ws/terminal/{server_id}")
 async def terminal_ws(websocket: WebSocket, server_id: int):
     await websocket.accept()
+
+    user = await _authenticate_ws(websocket)
+    if not user:
+        await websocket.send_json({"error": "인증이 필요합니다"})
+        await websocket.close(code=4401)
+        return
+
+    if not await _user_can_access_server(user, server_id):
+        await websocket.send_json({"error": "이 서버에 접근할 권한이 없습니다"})
+        await websocket.close(code=4403)
+        return
 
     async with async_session() as db:
         result = await db.execute(select(Server).where(Server.id == server_id))
@@ -42,6 +86,12 @@ async def terminal_ws(websocket: WebSocket, server_id: int):
 @router.websocket("/ws/terminal-direct")
 async def terminal_direct_ws(websocket: WebSocket):
     await websocket.accept()
+
+    user = await _authenticate_ws(websocket)
+    if not user or user.role != "admin":
+        await websocket.send_json({"error": "관리자만 사용할 수 있습니다"})
+        await websocket.close(code=4403)
+        return
 
     try:
         raw = await asyncio.wait_for(websocket.receive_text(), timeout=30)
@@ -114,6 +164,12 @@ async def _run_ssh_shell(ssh, websocket):
 async def console_proxy_ws(websocket: WebSocket):
     """WebMKS 콘솔 프록시: 브라우저 - 서버매니저 - ESXi"""
     await websocket.accept()
+
+    user = await _authenticate_ws(websocket)
+    if not user:
+        await websocket.send_json({"error": "인증이 필요합니다"})
+        await websocket.close(code=4401)
+        return
 
     try:
         raw = await asyncio.wait_for(websocket.receive_text(), timeout=10)

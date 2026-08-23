@@ -18,27 +18,32 @@ from app.services.network_scanner import scan_loop
 logger = logging.getLogger(__name__)
 
 
-async def create_default_admin():
-    """초기 admin 계정 생성 (없을 때만)"""
+async def create_default_users():
+    """DB에 유저가 하나도 없을 때만 초기 계정 부트스트랩"""
+    defaults = [
+        ("teddy", "0000", "테디", "admin"),
+        ("tester", "0000", "테스터", "user"),
+    ]
     async with async_session() as db:
-        result = await db.execute(select(User).where(User.role == "admin"))
-        if not result.scalar_one_or_none():
-            admin = User(
-                username="admin",
-                password_hash=hash_password("admin"),
-                display_name="관리자",
-                role="admin",
-            )
-            db.add(admin)
-            await db.commit()
-            logger.info("Default admin account created (admin/admin)")
+        existing = await db.execute(select(User))
+        if existing.scalars().first():
+            return
+        for username, password, display_name, role in defaults:
+            db.add(User(
+                username=username,
+                password_hash=hash_password(password),
+                display_name=display_name,
+                role=role,
+            ))
+            logger.info("Bootstrap account created (%s/%s, %s)", username, password, role)
+        await db.commit()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     os.makedirs("data", exist_ok=True)
     await init_db()
-    await create_default_admin()
+    await create_default_users()
     server_task = asyncio.create_task(status_check_loop())
     vm_task = asyncio.create_task(vm_check_loop())
 
